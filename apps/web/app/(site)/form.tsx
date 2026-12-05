@@ -68,6 +68,21 @@ type Props = {
     criteria: Criteria;
   } | null;
 
+  /**
+   * The messenger somebody was sent here from, when they have no filter yet —
+   * off the url's `c=`, which is what every link a bot hands out carries.
+   *
+   * It settles the one question the form would otherwise end on. They are in
+   * the chat already, so offering them the pair is offering to start a second
+   * search somewhere else, and "Start free trial" is selling a trial to
+   * somebody who came to set it up. One button, back where they came from.
+   *
+   * Null for somebody who arrived at the site itself, who has chosen nothing
+   * yet and is asked. Ignored when `returning` is set — that is the same
+   * question, already answered by an account rather than by a url.
+   */
+  from?: Channel | null;
+
   names?: Record<string, string>;
 };
 
@@ -121,7 +136,7 @@ const percent = (value: number, min: number, max: number) =>
 export function SubscribeForm({
   say = null,
   districts, maxDistricts, furnished, types, whatsappReady, offers,
-  returning = null, names = {},
+  returning = null, from = null, names = {},
 }: Props) {
   // Where every control starts. Blank for a first visit; for somebody arriving
   // from /update it is the filter they already have, read back off the criteria
@@ -141,8 +156,11 @@ export function SubscribeForm({
   //
   // Telegram first because delivery there is free, which is why it is the one
   // the plans below recommend. Somebody editing an existing filter is already
-  // on a messenger, and that one is not up for discussion here.
-  const [channel, setChannel] = useState<Channel>(returning?.channel ?? "telegram");
+  // on a messenger, and so is somebody the bot sent here — in both cases that
+  // one is not up for discussion, and it is also the phone that is drawn.
+  const [channel, setChannel] = useState<Channel>(
+    returning?.channel ?? from ?? "telegram",
+  );
   const [chosen, setChosen] = useState<Area[]>(() =>
     // The district code is the whole of what was saved — a neighbourhood name
     // is a way of choosing one, not part of the filter — so the chip says the
@@ -841,15 +859,19 @@ export function SubscribeForm({
             />
           ) : (
             <>
-              <span className="field-label">Where should we send alerts?</span>
+              {!from && (
+                <span className="field-label">Where should we send alerts?</span>
+              )}
 
               {/* The one decision the form cannot make for anybody, asked
                   where it is acted on. Buttons rather than radios because the
                   answer also redraws the phone beside the card — so pressing
                   one shows what it buys as well as choosing it. With no
                   WhatsApp number configured there is nothing to choose
-                  between, and the pair is not drawn at all. */}
-              {whatsappReady && (
+                  between, and the pair is not drawn at all — nor when the
+                  person came from one of the two, who answered it by writing
+                  to us from there. */}
+              {whatsappReady && !from && (
                 <div className="send-pick" role="group" aria-label="Messenger">
                   {(
                     [
@@ -876,7 +898,12 @@ export function SubscribeForm({
               {/* One submit, carrying whichever messenger is chosen: `submit`
                   reads the pressed button's value, so the choice above travels
                   with the press and nothing else has to be posted. Lit even
-                  with no area chosen — see the note underneath. */}
+                  with no area chosen — see the note underneath.
+
+                  It says what it does rather than what it costs when the
+                  person came from the chat: they are not deciding whether to
+                  try this, they are halfway through setting it up, and the
+                  next thing that happens is the app they left reopening. */}
               <button
                 type="submit"
                 name="channel"
@@ -886,7 +913,11 @@ export function SubscribeForm({
                 aria-describedby={chosen.length > 0 ? undefined : "needs-area"}
               >
                 {channel === "whatsapp" ? <WhatsAppMark /> : <TelegramMark />}
-                {busy === channel ? "One moment…" : "Start free trial"}
+                {busy === channel
+                  ? "One moment…"
+                  : from
+                    ? `Save and go back to ${from === "whatsapp" ? "WhatsApp" : "Telegram"}`
+                    : "Start free trial"}
               </button>
 
               {chosen.length === 0 && (

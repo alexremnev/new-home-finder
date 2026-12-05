@@ -79,6 +79,12 @@ export default async function Page({
     campaign: tag("utm_campaign") ?? tag("utm_medium"),
   });
 
+  // The same test the layout and the form both make: a WhatsApp button on a
+  // deployment with no WhatsApp number configured is a button that cannot work.
+  const whatsappReady = Boolean(
+    process.env.WHATSAPP_NUMBER && process.env.WA_PHONE_NUMBER_ID,
+  );
+
   // `?e=` comes from /update, and from every other link the bots hand out to
   // somebody they recognise. It says this is a person changing a filter they
   // already have, so the page drops the sign-up offer — they are on a messenger
@@ -92,6 +98,26 @@ export default async function Page({
   const returning = editing
     ? await returningFor(editing, tag("c")).catch(() => null)
     : null;
+
+  // The same `c=` with no token beside it: somebody a bot handed the form to
+  // who has no filter yet — see `formUrl`. There is nothing to open the form
+  // on, so it still opens blank, but everything the page exists to sell has
+  // already been bought by their being in the chat at all. So the pitch, the
+  // plans and the questions go, and the one question the form ends on —
+  // which messenger — is answered by the link rather than asked again.
+  //
+  // Only ever a messenger this deployment can actually deliver on: `c=` is a
+  // query parameter and anybody can type one, and a WhatsApp-only page on a
+  // deployment with no WhatsApp number is a form whose only button is refused
+  // by /api/subscribe.
+  const hinted = tag("c");
+  const arrived: "telegram" | "whatsapp" | null = editing
+    ? null
+    : hinted === "telegram"
+      ? "telegram"
+      : hinted === "whatsapp" && whatsappReady
+        ? "whatsapp"
+        : null;
 
   // A link that carried a token and no longer resolves to anybody. Its own
   // case, because the two outcomes it used to share are opposites: somebody
@@ -109,12 +135,6 @@ export default async function Page({
   const stale = Boolean(editing) && returning === null;
   const staleChannel = tag("c") === "whatsapp" ? "whatsapp" : "telegram";
   const staleChat = staleChannel === "whatsapp" ? whatsappChat() : botChat();
-
-  // The same test the layout and the form both make: a WhatsApp button on a
-  // deployment with no WhatsApp number configured is a button that cannot work.
-  const whatsappReady = Boolean(
-    process.env.WHATSAPP_NUMBER && process.env.WA_PHONE_NUMBER_ID,
-  );
 
   const site = (process.env.SITE_URL ?? "https://londonhomefinder.co.uk").replace(
     /\/+$/,
@@ -186,6 +206,7 @@ export default async function Page({
   // branches below need it: the one that has a form to show hands it to the
   // form, and the one that has no districts to offer draws it above the note
   // saying so.
+  const app = arrived === "whatsapp" ? "WhatsApp" : "Telegram";
   const say = (
     <div className="hero-say">
       {returning ? (
@@ -194,6 +215,19 @@ export default async function Page({
           <p className="lede">
             Your current filter is below. Saving replaces it — until you do, it
             carries on exactly as it is.
+          </p>
+        </>
+      ) : arrived ? (
+        /* Sent here from the chat, with no filter yet. The headline the other
+           branch draws is a pitch for a product they have already opened, and
+           it names both messengers where this person has picked one — so what
+           is left to say is what the page is for and what happens at the end
+           of it. */
+        <>
+          <h1>Set up your search</h1>
+          <p className="lede">
+            Fill the filter in below, and {app} opens again with it saved. Only
+            listings posted from then on — never a backlog.
           </p>
         </>
       ) : (
@@ -291,17 +325,21 @@ export default async function Page({
               whatsappReady={whatsappReady}
               offers={offers}
               returning={returning}
+              from={arrived}
               names={names}
             />
           )}
         </div>
       </section>
 
-      {/* Only for somebody who has not signed up. A subscriber arriving on an
+      {/* Only for somebody who arrived at the site itself. A subscriber on an
           `?e=` link came to change one field, and three screens of pitch below
           the form is three screens between them and the save button — the same
-          argument the sign-up offer is dropped on. */}
-      {!stale && !returning && (
+          argument the sign-up offer is dropped on. Somebody sent here from a
+          chat is a step behind them and the argument is the same one: they
+          have the bot open, so how it works, what it costs and which messenger
+          to use are three answers they already have. */}
+      {!stale && !returning && !arrived && (
         <>
           <HowItWorks />
           <Plans offers={offers} whatsappReady={whatsappReady} />

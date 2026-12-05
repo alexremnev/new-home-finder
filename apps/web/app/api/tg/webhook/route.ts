@@ -35,6 +35,7 @@ import {
   accountForChat,
   enabledDistricts,
   filterUrl,
+  formUrl,
   issueToken,
   limitsOf,
   planIsLive,
@@ -154,7 +155,7 @@ async function handle(chatId: string, text: string | undefined): Promise<void> {
   switch (command.kind) {
     case "show": {
       if (account.subscription_id === null) {
-        await reply(chatId, noFilterYet(siteUrl()));
+        await reply(chatId, noFilterYet(formUrl("telegram")));
         return;
       }
       const body = [
@@ -308,7 +309,12 @@ async function sendToForm(chatId: string, existing: boolean): Promise<void> {
   // are: it opens on their current criteria and offers "back to Telegram"
   // rather than a price list. Without one — or if issuing it fails — the plain
   // form is still the right page.
-  const where = existing ? await filterUrl(chatId) : `${siteUrl()}/`;
+  //
+  // Somebody with no filter yet has nothing to open the form on, but they are
+  // still in this chat: `formUrl` says so on the link, and the page then asks
+  // for the filter and nothing else — no pitch, no plans, and no choice of
+  // messenger to somebody who has already chosen one by being here.
+  const where = existing ? await filterUrl(chatId) : formUrl("telegram");
   await reply(chatId, existing ? CHANGE_FILTER : SET_FILTERS, [
     [{ text: FILTERS_BUTTON, url: where }],
   ]);
@@ -390,7 +396,7 @@ async function pauseAlerts(chatId: string, reason: Reason): Promise<void> {
 async function keepSearching(chatId: string): Promise<void> {
   const account = await accountForChat(chatId).catch(() => null);
   if (!account || account.subscription_id === null) {
-    await reply(chatId, noFilterYet(siteUrl()));
+    await reply(chatId, noFilterYet(formUrl("telegram")));
     return;
   }
   await reply(chatId, stillSearching((account.criteria ?? {}) as Criteria));

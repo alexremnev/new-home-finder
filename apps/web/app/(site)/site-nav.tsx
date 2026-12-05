@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import { TelegramMark, WhatsAppMark } from "./logos";
 
@@ -26,22 +26,30 @@ const LINKS = [
  * form. One button per messenger, because which messenger you use is the
  * actual decision — and the logo says which without a word.
  *
- * ── why it all disappears on an `?e=` link ───────────────────────────────
- * That link is a subscriber changing a search they already have. The page
- * drops everything below the form for them — the plans, the questions, the
- * pitch — so a bar of links to sections that are not on the page would be a
- * bar of dead ends, and a free trial is answering a question they did not ask.
- * The brand stays, because it says where you are.
+ * ── why it all disappears on an `?e=` or `?c=` link ──────────────────────
+ * Both come from a bot: `e=` is a subscriber changing a search they already
+ * have, `c=` on the landing page is somebody sent to set a first one up. The
+ * page drops everything below the form for both of them — the plans, the
+ * questions, the pitch — so a bar of links to sections that are not on the
+ * page would be a bar of dead ends, and a free trial is answering a question
+ * they did not ask. The brand stays, because it says where you are.
  *
- * A client component for two reasons a layout cannot do either of: it reads
- * the query string, and the narrow-screen menu opens. Hence also the Suspense
- * boundary it is rendered in — `/upgrade/thanks` is prerendered, and
+ * The path is part of that test and not a flourish: `c=` means a messenger in
+ * two places, and on `/upgrade/thanks` it is Stripe's return url saying which
+ * app to send somebody back into — a page with no sections of its own, whose
+ * nav was never the question.
+ *
+ * A client component for three reasons a layout cannot do any of: it reads the
+ * query string and the path, and the narrow-screen menu opens. Hence also the
+ * Suspense boundary it is rendered in — `/upgrade/thanks` is prerendered, and
  * `useSearchParams` would otherwise refuse to build.
  */
 export function SiteNav({ whatsappReady }: { whatsappReady: boolean }) {
-  const editing = useSearchParams().get("e");
+  const params = useSearchParams();
+  const path = usePathname();
   const [open, setOpen] = useState(false);
-  if (editing) return null;
+  const fromBot = Boolean(params.get("e")) || (path === "/" && Boolean(params.get("c")));
+  if (fromBot) return null;
 
   const trials = (
     <>

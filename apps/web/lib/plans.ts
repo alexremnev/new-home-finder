@@ -397,6 +397,25 @@ export function siteUrl(): string {
 }
 
 /**
+ * The sign-up form, for somebody a bot is talking to who has no filter yet.
+ *
+ * The same page as the landing page and deliberately the same url, with one
+ * thing said on it: which messenger this person is writing from. That is
+ * enough for the page to drop everything it exists to sell — the pitch, the
+ * plans, the questions, the choice of messenger — because all of it is
+ * answering questions somebody already in the chat has answered. What is left
+ * is the filter and one button back to the app they came from.
+ *
+ * `c=` and not a flag of its own: the page already reads it beside an `e=`
+ * token as the messenger the link was handed out in, and that is exactly what
+ * it means here. Without a token it simply has nobody to be a hint *about* —
+ * see `returningFor`, which is the only thing that treats it as one.
+ */
+export function formUrl(channel: Channel = "telegram"): string {
+  return `${siteUrl()}/?c=${channel}`;
+}
+
+/**
  * The filter form, for somebody a bot already knows.
  *
  * Carries an `e=` token whenever the address belongs to an account, which is
@@ -420,7 +439,10 @@ export async function filterUrl(
   address: string,
   channel: Channel = "telegram",
 ): Promise<string> {
-  const plain = `${siteUrl()}/`;
+  // Still carries the messenger: a link that could not be tokenised is handed
+  // out in a chat all the same, so the page it opens has the same reason to
+  // stop selling a messenger to somebody who is writing from one.
+  const plain = formUrl(channel);
   const account = await accountForChat(address, channel).catch(() => null);
   // Said out loud, both times. A link without a token is the sign-up page, so
   // the symptom is a subscriber being shown a blank form and a free trial —
