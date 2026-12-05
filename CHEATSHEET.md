@@ -270,6 +270,26 @@ UPDATE plans SET price_pence = 1500, duration_days = 30 WHERE key = 'paid';
 UPDATE plans SET max_districts = 5 WHERE key = 'trial';
 ```
 
+**Длина триала — своя на каждый мессенджер.** `trial.duration_days` = 7 (Telegram,
+миграция 0077), `trial.duration_days_whatsapp` = 1 (0038). NULL во второй колонке
+значит «как в `duration_days`», и так на всех остальных планах. Семь против одного
+потому, что в Telegram доставка бесплатна, а каждое сообщение в WhatsApp
+оплачивается Мете — бесплатная неделя на широком фильтре там была бы счётом за
+того, кто может и не подписаться.
+
+Отсчёт идёт от первого алерта, а не от формы (`beginSubscription`), так что неделя
+— это неделя алертов, а не неделя ожидания нажатия кнопки. Смена длины действует
+только на триалы, начатые после миграции: `plan_notices` ключуется по `plan_until`,
+у уже идущего триала срок не двигается. Продлить конкретному человеку — тем же
+`UPDATE users ... plan_until` ниже.
+
+```sql
+-- длины триала по каналам
+SELECT duration_days AS telegram,
+       coalesce(duration_days_whatsapp, duration_days) AS whatsapp
+  FROM plans WHERE key = 'trial';
+```
+
 Выдать план вручную (оплата пришла переводом):
 
 ```sql
@@ -1190,7 +1210,7 @@ uv run pytest -q
 
 Миграции по порядку, через Supabase → SQL Editor: `db/migrations/0001_init.sql`,
 `0002_rightmove.sql`, `0003_rls.sql`, и так до последней — на сегодня
-`0070_notice_is_utility.sql`. Затем:
+`0077_a_telegram_week.sql`. Затем:
 
 ```bash
 uv run python scripts/seed_locations.py --enable SE16,SE8,E14

@@ -902,8 +902,8 @@ def owed_a_free_day(row: Row) -> bool:
     WhatsApp, because the gift answers a cost that only exists there: the
     trial is one day long because Meta bills per message — 0038 — and one
     quiet day is how somebody ends up having seen nothing. On Telegram the
-    trial runs two days and what follows it is the lapsed tier's share of the
-    matches rather than silence, so there is nothing here to repair.
+    trial runs a week — 0077 — and what follows it is the lapsed tier's share
+    of the matches rather than silence, so there is nothing here to repair.
 
     The trial, and not a subscription. A month that delivered ten messages is
     a filter too tight or a quiet market, and the answer to that is /update,

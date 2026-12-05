@@ -770,8 +770,9 @@ def closing_windows(conn: Conn, *, minutes: int = 5, limit: int = 200) -> list[R
     Which is what takes the WhatsApp trial out: it runs a single day from the
     first alert, so its end always falls inside the window it was started in
     and within the hour before that window shuts. A trial-length change does
-    not reopen the hole — a trial with two days left on it is somebody who has
-    alerts to carry on with, and the rule says so rather than naming the plan.
+    not reopen the hole — the Telegram trial is a week since 0077, and a trial
+    with days left on it is somebody who has alerts to carry on with, which is
+    what the rule tests rather than naming the plan.
     """
 
     return list(

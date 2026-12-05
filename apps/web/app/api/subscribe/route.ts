@@ -11,6 +11,7 @@ import {
   paymentRef,
   signupPlan,
   START_TTL_MINUTES,
+  trialDaysOn,
   whatsappChat,
   whatsappLink,
 } from "@/lib/plans";
@@ -164,7 +165,12 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     note: "Only listings that appear from now on will be sent.",
     plan: plan.display_name,
-    trial_days: plan.duration_days,
+    // The length on the messenger they actually pressed, which is what
+    // `beginSubscription` is about to write. It was `duration_days` flat, and
+    // that is the Telegram length: a WhatsApp sign-up was answered with the
+    // other channel's figure. Harmless while the two were one day and two, and
+    // not once the Telegram trial is a week (0077).
+    trial_days: trialDaysOn(plan, channel),
     channel,
     url: channel === "whatsapp" ? whatsappLink(token) : botLink(token),
     expires_in_minutes: START_TTL_MINUTES,
