@@ -337,7 +337,7 @@ def test_an_erased_subscribers_spend_goes_on_age_alone(conn: Any, run: Run) -> N
 # ── the rest ────────────────────────────────────────────────────────────────
 
 
-def test_messages_visits_and_runs_keep_two_months_and_one(conn: Any, run: Run) -> None:
+def test_messages_visits_keep_two_months_and_the_run_log_a_week(conn: Any, run: Run) -> None:
     for nth, age in ((1, 70), (2, 10)):
         conn.execute(
             """
@@ -357,7 +357,9 @@ def test_messages_visits_and_runs_keep_two_months_and_one(conn: Any, run: Run) -
             """,
             (age, age),
         )
-    for age in (40, 5):
+    # Either side of KEEP_DAYS_RUNS, which is a week now: 40-and-5 would pass
+    # whatever the constant said, and 10-and-5 is the boundary itself.
+    for age in (10, 5):
         conn.execute(
             """
             INSERT INTO job_runs (job, trigger, status, started_at)
@@ -373,9 +375,13 @@ def test_messages_visits_and_runs_keep_two_months_and_one(conn: Any, run: Run) -
     # This run's own row is in there too, which is the point of asking for the
     # old one by name rather than counting.
     kept = conn.execute(
-        "SELECT count(*) AS n FROM job_runs WHERE started_at < now() - interval '35 days'"
+        "SELECT count(*) AS n FROM job_runs WHERE started_at < now() - interval '8 days'"
     ).fetchone()
     assert kept["n"] == 0
+    survived = conn.execute(
+        "SELECT count(*) AS n FROM job_runs WHERE started_at < now() - interval '4 days'"
+    ).fetchone()
+    assert survived["n"] == 1, "the five-day-old run is inside the week and stays"
 
 
 def test_a_run_still_going_is_left_alone(conn: Any, run: Run) -> None:
@@ -405,6 +411,73 @@ def test_a_dry_run_counts_and_deletes_nothing(conn: Any, run: Run) -> None:
     ).fetchone()
     assert waiting["counters"]["signups_abandoned_waiting"] == 1
     assert waiting["counters"]["listings_gone_waiting"] == 1
+
+
+def test_a_parsed_message_loses_its_text_long_before_the_row_goes(
+    conn: Any, run: Run
+) -> None:
+    """The one rule that edits rather than deletes. See KEEP_DAYS_BODIES.
+
+    A `source_messages` row is 3.2 kB and nearly all of it is `body` and
+    `links`, which only `parse` ever reads — minutes after the row is written.
+    After a week the text goes and the row stays, because what happened to a
+    message is worth two months and costs 200 bytes.
+    """
+
+    for nth, age, status in ((1, 30, "parsed"), (2, 2, "parsed"), (3, 30, "new")):
+        conn.execute(
+            """
+            INSERT INTO source_messages (source_key, reader, external_id,
+                                         received_at, stored_at, content_hash,
+                                         status, body, links)
+            VALUES ('tg_feed', 'r', %s,
+                    now() - make_interval(days => %s::int),
+                    now() - make_interval(days => %s::int), %s, %s,
+                    'two bed in SE16, 1800pcm', ARRAY['https://example.test/1'])
+            """,
+            (str(nth), age, age, f"hash{nth}", status),
+        )
+
+    run_purge(conn, run)
+
+    rows = {
+        r["external_id"]: r
+        for r in conn.execute(
+            "SELECT external_id, body, links, content_hash, status FROM source_messages"
+        ).fetchall()
+    }
+    # Old and parsed: the text goes, the row and its identity stay. The row
+    # itself is inside KEEP_DAYS, so this is not the deletion rule firing.
+    assert rows["1"]["body"] is None
+    assert rows["1"]["links"] == []
+    assert rows["1"]["content_hash"] == "hash1"
+    # Recent: still within the debugging window.
+    assert rows["2"]["body"] is not None
+    # Never parsed, at any age. Blanking this one would make it permanently
+    # unparseable, and a month-old `new` row is a symptom worth keeping whole.
+    assert rows["3"]["body"] is not None
+    assert rows["3"]["links"] == ["https://example.test/1"]
+
+
+def test_a_dry_run_counts_the_text_it_would_forget(conn: Any, run: Run) -> None:
+    conn.execute(
+        """
+        INSERT INTO source_messages (source_key, reader, external_id,
+                                     received_at, stored_at, content_hash,
+                                     status, body)
+        VALUES ('tg_feed', 'r', '1', now() - interval '30 days',
+                now() - interval '30 days', 'hash1', 'parsed', 'a flat')
+        """
+    )
+
+    assert run_purge(conn, run, dry_run=True) == {}
+
+    waiting = conn.execute(
+        "SELECT counters FROM job_stages WHERE stage = 'purge' ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    assert waiting["counters"]["message_bodies_waiting"] == 1
+    kept = conn.execute("SELECT body FROM source_messages").fetchone()
+    assert kept["body"] == "a flat"
 
 
 def test_an_empty_database_is_a_no_op(conn: Any, run: Run) -> None:

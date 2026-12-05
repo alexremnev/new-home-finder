@@ -19,9 +19,26 @@ _INSERT_COLUMNS = (
     "property_type", "furnished", "pets_allowed", "bills_included", "available_from",
     "min_tenancy_months", "deposit_pcm", "postcode", "postcode_source",
     "postcode_district", "tfl_zone",
-    "lat", "lng", "title", "description", "is_landlord_direct", "photo_count",
+    "lat", "lng", "title", "is_landlord_direct", "photo_count",
     "floor_area_sqft",
 )
+
+#: The keys of `raw` that anything ever reads back, and therefore the only
+#: ones stored.
+#:
+#: `location` and `size` are the alert's area and size lines, `address` its
+#: "where" line — see `_alert_for` in worker/pipeline/outbox.py, and
+#: `apps/web/lib/plans.ts` for the district picker, which reads `location`
+#: too. Every other key any source puts in `raw` — `property_sub_type`,
+#: `added_or_reduced`, `published_on`, `outcode_in_address`, the Telegram
+#: feed's whole `fields` dict — has never been read by anything.
+#:
+#: What this gives up is written down in `contracts.listing.RawListing`: the
+#: payload was kept so that a parser change could be replayed over history
+#: without re-fetching it. On a 500 MB allowance with `listings` at 152 MB of
+#: it, that is a luxury; see 0079. `Listing.raw` still carries everything in
+#: flight, so a parser reading another key is a one-line change here.
+_RAW_KEYS: tuple[str, ...] = ("location", "address", "size")
 
 def insert_listing(conn: Conn, listing: Listing) -> int:
     values = _listing_values(listing)
@@ -73,10 +90,20 @@ def insert_listing(conn: Conn, listing: Listing) -> int:
                pets_allowed = COALESCE(listings.pets_allowed, EXCLUDED.pets_allowed)
         RETURNING id
         """,
-        {**values, "schema_id": None, "raw": Jsonb(listing.raw)},
+        {**values, "schema_id": None, "raw": Jsonb(_kept_raw(listing.raw))},
     ).fetchone()
     assert row is not None
     return int(row["id"])
+
+def _kept_raw(raw: dict[str, object]) -> dict[str, object]:
+    """The three keys of `raw` worth storing. See `_RAW_KEYS`.
+
+    A key the source did not state is absent rather than null, so a row
+    written here reads the same as one written before 0079 trimmed the column:
+    `(row.get("raw") or {}).get("location")` answers None either way.
+    """
+
+    return {key: raw[key] for key in _RAW_KEYS if raw.get(key) is not None}
 
 def _listing_values(listing: Listing) -> dict[str, Any]:
     data = asdict(listing) if hasattr(listing, "__dataclass_fields__") else listing.model_dump()

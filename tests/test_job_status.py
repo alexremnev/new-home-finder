@@ -34,7 +34,9 @@ class Recorder:
 
 def staged() -> tuple[Stage, Recorder]:
     run = Recorder()
-    return Stage(run, 1, "scrape", "zoopla_london"), run  # type: ignore[arg-type]
+    # No row id: a stage is given one when its run writes itself down, which a
+    # recorder never does. Nothing here reaches the database.
+    return Stage(run, "scrape", "zoopla_london"), run  # type: ignore[arg-type]
 
 
 def test_a_refusal_degrades_the_stage_and_says_the_next_run_fixes_it() -> None:

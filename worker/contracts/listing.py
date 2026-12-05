@@ -15,8 +15,9 @@ class RawListing(BaseModel):
     fields: dict[str, RawValue]
     raw: dict[str, object] = Field(
         default_factory=dict,
-        description="original payload; retained so history can be reprocessed "
-        "after a parser or prompt change without re-fetching",
+        description="original payload, carried in full through the pipeline; "
+        "only the keys in store._RAW_KEYS are stored, so replaying a parser "
+        "change over history means re-fetching it. See 0079",
     )
     schema_id: int | None = None
 
@@ -56,6 +57,11 @@ class Listing(BaseModel):
     lng: float | None = Field(default=None, ge=-180, le=180)
 
     title: str | None = None
+    #: Read by the parsers — `rightmove.details_on` takes `pets_allowed` and
+    #: `furnished` out of it — and then dropped. It is not stored: nothing has
+    #: ever selected it back, and at a few hundred bytes a row across 143,000
+    #: listings it was the single largest thing in the database that nobody
+    #: read. See 0079.
     description: str | None = None
     is_landlord_direct: bool | None = None
     photo_count: int | None = Field(default=None, ge=0)

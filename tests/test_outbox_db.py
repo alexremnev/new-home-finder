@@ -1443,11 +1443,18 @@ def test_a_notice_nobody_can_receive_is_not_logged_as_a_fault(
 
     outbox.notify_plan_changes(conn, run)
 
+    # Nothing in the table, which is now the same statement as "not a fault":
+    # `warn` and `error` are the only two levels that become rows, so an empty
+    # result here is the assertion this test was always making. The info line
+    # itself still goes to stdout. See worker/obs/log.py.
     events = conn.execute(
         "SELECT level FROM job_events WHERE run_id = %s AND stage = 'expire'",
         (run.id,),
     ).fetchall()
-    assert [e["level"] for e in events] == ["info"]
+    assert events == []
+    # Counted, so it stays visible: the count is what put the run in the table
+    # at all, and `window_shut` is on the stage where somebody looking for it
+    # would look.
     stage = conn.execute(
         "SELECT counters FROM job_stages WHERE run_id = %s AND stage = 'expire'",
         (run.id,),
@@ -1987,18 +1994,53 @@ def test_an_empty_queue_is_not_a_problem(conn: Any, run: Run, notifier: FakeNoti
     assert outbox.drain(conn, run) == "ok"
     assert notifier.sent == []
 
-def test_the_stages_leave_rows_even_with_nothing_to_do(conn: Any, run: Run) -> None:
-
+def test_a_tick_with_nothing_to_do_leaves_no_rows_at_all(conn: Any, run: Run) -> None:
+    # The inverse of what this file used to assert, and deliberately so. Two
+    # stages that each open, find an empty queue and close used to cost a run
+    # row, two stage rows and two events — some 2.25 kB — and `drain` ticks
+    # every two minutes all day. Measured on 2026-12-05 the three run-log
+    # tables held 206 MB of a 521 MB database against a 500 MB allowance; see
+    # worker/obs/log.py.
+    #
+    # `run.id` is never read here: the property writes the row on demand, so
+    # asking for it would be the test creating what it is checking is absent.
     outbox.queue_matches(conn, run, source_key="openrent", listing_ids=[])
     outbox.drain(conn, run)
+    run.finish("ok")
+
+    for table in ("job_runs", "job_stages", "job_events"):
+        empty = conn.execute(f"SELECT count(*) AS n FROM {table}").fetchone()
+        assert empty["n"] == 0, f"{table} should be untouched by an idle tick"
+
+def test_a_tick_that_did_something_still_leaves_its_stages(
+    conn: Any, run: Run, notifier: FakeNotifier
+) -> None:
+    # The other half of the rule above: the first thing counted writes the run
+    # row and everything held behind it, so a run that did work is recorded
+    # exactly as it always was — stage names, order and status included.
+    queue_one(conn, run)
+    outbox.drain(conn, run)
+
     stages = conn.execute(
         "SELECT stage, status FROM job_stages WHERE run_id = %s ORDER BY id", (run.id,)
     ).fetchall()
     assert [s["stage"] for s in stages] == ["match", "notify"]
     assert all(s["status"] == "ok" for s in stages)
+    started = conn.execute(
+        "SELECT started_at, finished_at FROM job_stages WHERE run_id = %s ORDER BY id",
+        (run.id,),
+    ).fetchall()
+    # Written after the fact for any stage held back, so the timestamps are
+    # the stage's own rather than the moment the row was inserted.
+    assert all(s["started_at"] is not None and s["finished_at"] is not None for s in started)
 
-def test_no_address_reaches_the_run_log(conn: Any, run: Run, notifier: FakeNotifier) -> None:
-
+def test_no_address_reaches_the_run_log(
+    conn: Any, run: Run, notifier: FakeNotifier, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Both destinations, because they no longer carry the same thing: `warn`
+    # and `error` become rows, every level is printed. Checking only the table
+    # would now pass by saying nothing at all, which proves nothing about the
+    # place every event still goes.
     queue_one(conn, run)
     outbox.drain(conn, run)
     events = conn.execute(
@@ -2006,6 +2048,7 @@ def test_no_address_reaches_the_run_log(conn: Any, run: Run, notifier: FakeNotif
     ).fetchall()
     blob = " ".join(f"{e['message']} {e['ctx']}" for e in events)
     assert "555" not in blob
+    assert "555" not in capsys.readouterr().out
 
 def test_an_expired_plan_stops_producing_messages(conn: Any, run: Run) -> None:
 
