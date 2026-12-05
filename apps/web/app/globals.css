@@ -70,6 +70,7 @@ body {
 .site {
   position: relative;
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
 
@@ -2246,9 +2247,15 @@ form p.error {
   z-index: 50;
   flex: none;
   border-bottom: 1px solid rgb(255 255 255 / 10%);
+  color: #e7e5e4;
+}
+.site-head::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -1px;
+  z-index: -1;
   background: rgb(16 18 21 / 85%);
   backdrop-filter: blur(16px);
-  color: #e7e5e4;
 }
 
 .site-head-row {
