@@ -8,6 +8,7 @@ import {
 import { recordVisit } from "@/lib/visits";
 import { SubscribeForm } from "./form";
 import { TelegramMark, WhatsAppMark } from "./logos";
+import { GuidesBand } from "./guides/band";
 import { Faq, HowItWorks, Plans, portalSentence, QUESTIONS } from "./sections";
 
 // The canonical lives here and not in the root layout: metadata is
@@ -343,6 +344,10 @@ export default async function Page({
         <>
           <HowItWorks />
           <Plans offers={offers} whatsappReady={whatsappReady} />
+          {/* Between the plans and the questions on purpose: somebody who has
+              read the prices and not clicked is better served by something
+              worth reading than by the same button again. */}
+          <GuidesBand />
           <Faq />
         </>
       )}

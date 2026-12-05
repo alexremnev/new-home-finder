@@ -3906,3 +3906,609 @@ form p.error {
 @media (min-width: 64rem) {
   .site-foot-row { padding: 0 2rem; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   The guides: an index of cards, and the long read itself.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── chrome shared by both ────────────────────────────────────────────────── */
+
+/* The visible breadcrumb. The crawler gets the same trail as a BreadcrumbList;
+   this is the copy a person uses, and the reason there is a way out of a
+   four-thousand-word article other than the back button. */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.75rem;
+  color: #a8a29e;
+  font-size: 0.8125rem;
+}
+
+.crumbs a { color: #d6d3d1; text-decoration: none; }
+.crumbs a:hover { color: #fff; text-decoration: underline; }
+.crumbs span[aria-hidden] { color: #57534e; }
+.crumbs [aria-current] { color: #a8a29e; }
+
+/* The row above every headline: how long the thing takes, and on an article
+   when it was last looked at. A courtesy to somebody deciding whether now is
+   the time. */
+.guide-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0 0 1rem;
+  font-size: 0.75rem;
+}
+
+.guide-mins { color: var(--ink-faint); }
+
+.guide-meta-dark .guide-mins { color: #a8a29e; }
+.guide-meta-dark time { color: inherit; }
+
+/* ── the cards ───────────────────────────────────────────────────────────── */
+
+.guides-band { padding-top: 0; }
+
+.guide-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  width: 100%;
+  max-width: var(--band);
+  margin: 3rem auto 0;
+  padding: 0 var(--gutter);
+}
+
+@media (min-width: 48rem) {
+  .guide-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 64rem) {
+  .guide-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 2rem; }
+}
+
+/* The whole card is the link — see `GuideCard`. Which means the hover state,
+   the focus ring and the lift all belong here rather than on a title inside
+   it. */
+.guide-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.guide-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--line-strong);
+  box-shadow: 0 24px 50px -32px rgb(0 0 0 / 35%);
+  text-decoration: none;
+}
+
+.guide-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* A fixed 3:2 window on photos of three different shapes. `object-fit` is what
+   lets one grid hold a landscape street scene and a portrait bus stop without
+   either being squashed — and the aspect ratio is on the frame rather than the
+   image so the row reserves its height before a single byte arrives. */
+.guide-card-shot {
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.guide-card-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 400ms ease;
+}
+
+.guide-card:hover .guide-card-shot img { transform: scale(1.04); }
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-card,
+  .guide-card-shot img { transition: none; }
+  .guide-card:hover { transform: none; }
+  .guide-card:hover .guide-card-shot img { transform: none; }
+}
+
+.guide-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.5rem;
+}
+
+.guide-card-body h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1875rem;
+  line-height: 1.25;
+}
+
+.guide-card-say {
+  margin: 0 0 1.5rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+/* Pushed to the bottom so three cards of different summary lengths still end on
+   a line of "Read the guide" at the same height. */
+.guide-card-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: auto;
+  color: var(--accent-dim);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.guide-card-more svg { width: 1rem; height: 1rem; transition: transform 160ms ease; }
+.guide-card:hover .guide-card-more svg { transform: translateX(3px); }
+
+/* ── the index page ──────────────────────────────────────────────────────── */
+
+.guides-hero { padding-bottom: 4rem; }
+
+/* `.guides-band` drops its top padding because on the landing page it follows
+   the plans, which already end in white space. On the index it follows the hero
+   directly, where the eyebrow would otherwise sit against the dark edge. */
+.guides-hero + .guides-band { padding-top: 4rem; }
+
+.guides-cta-band { padding-top: 0; }
+
+.guides-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  width: 100%;
+  max-width: var(--band);
+  margin: 0 auto;
+  padding: 3rem var(--gutter);
+  border-radius: var(--radius-lg);
+  background: var(--night);
+  background-image:
+    radial-gradient(60% 60% at 90% 0%, rgb(16 185 129 / 18%), transparent 70%);
+  color: #e7e5e4;
+}
+
+.guides-cta h2 { margin: 1rem 0 0; color: #fff; }
+.guides-cta .band-lede { color: #a8a29e; max-width: 34rem; }
+
+/* One button per messenger, side by side, wrapping rather than shrinking on a
+   narrow screen: two half-width buttons that each say "Start free trial" are
+   two buttons nobody can read. */
+.guide-trial {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* `.cta` is full-width because inside the subscribe form it is the submit
+   control and should fill the card. In a row of two it is a button, so both the
+   width and the flex grow it would otherwise inherit are taken back here. */
+.guide-trial .cta {
+  width: auto;
+  flex: 0 0 auto;
+  margin-top: 0;
+}
+
+.guides-cta .guide-trial,
+.guide-offer .guide-trial { flex: 0 0 auto; align-self: flex-start; }
+
+@media (min-width: 64rem) {
+  .guides-cta {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+    width: calc(100% - 4rem);
+    padding: 3.5rem;
+  }
+}
+
+/* ── the article ─────────────────────────────────────────────────────────── */
+
+/* Shorter than the landing hero because the photo below eats into it, and the
+   headline is longer than a slogan and needs room rather than drama. */
+.guide-head { padding: 2rem 0 3rem; }
+
+.guide-say { max-width: 46rem; }
+
+.guide-say h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.875rem, 4.6vw, 3.25rem);
+  line-height: 1.08;
+}
+
+.guide-say .lede {
+  margin: 0;
+  max-width: 40rem;
+  color: #a8a29e;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+/* Straddling the two bands. The negative margin is what makes the photo the
+   seam between the dark hero and the cream page rather than an image sitting
+   below a hard edge; the padding under it restores the space the pull took. */
+.guide-shot {
+  padding: 0 var(--gutter) 2.5rem;
+  background: linear-gradient(var(--night) 50%, var(--bg) 50%);
+}
+
+.guide-shot-inner {
+  overflow: hidden;
+  width: 100%;
+  max-width: var(--band);
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.guide-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+
+/* A landscape crop on a taller photo keeps the top of the frame, because on
+   every photo of a building the thing worth seeing is up — a centred crop of a
+   tower gives you the wall at its foot. */
+.guide-shot img,
+.guide-card-shot img,
+.prose-figure img { object-position: center 30%; }
+
+@media (min-width: 64rem) {
+  .guide-head { padding: 2.5rem 0 4rem; }
+  .guide-shot { padding: 0 2rem 3.5rem; }
+}
+
+/* ── the two columns ─────────────────────────────────────────────────────── */
+
+.guide-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+  width: 100%;
+  max-width: var(--band);
+  margin: 0 auto;
+  padding: 0 var(--gutter) 4rem;
+}
+
+@media (min-width: 64rem) {
+  .guide-body {
+    grid-template-columns: 15rem minmax(0, 44rem);
+    gap: 4rem;
+    justify-content: center;
+    padding: 1rem 2rem 6rem;
+  }
+}
+
+/* The contents list. A plain `<ol>` of anchors — the headings it lists are
+   derived from the body, so it cannot list a section that is not there. */
+.guide-toc { min-width: 0; }
+
+.guide-toc ol {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: toc;
+}
+
+.guide-toc li {
+  counter-increment: toc;
+  border-top: 1px solid var(--line);
+}
+
+.guide-toc li:last-child { border-bottom: 1px solid var(--line); }
+
+.guide-toc a {
+  display: block;
+  padding: 0.6rem 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.guide-toc a:hover { color: var(--accent-dim); }
+
+.guide-toc a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (min-width: 64rem) {
+  .guide-toc {
+    position: sticky;
+    top: 6.5rem;
+    align-self: start;
+    max-height: calc(100vh - 9rem);
+    overflow-y: auto;
+  }
+}
+
+/* ── the prose ───────────────────────────────────────────────────────────── */
+
+.guide-text { min-width: 0; }
+
+.guide-text > p,
+.prose-callout p,
+.prose-steps p {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+}
+
+.guide-text > p { margin: 0 0 1.5rem; }
+
+/* The opening paragraphs, a size up. It is the only typographic signal that
+   the standfirst has ended and the article has started. */
+.guide-intro {
+  font-size: 1.1875rem !important;
+  line-height: 1.7 !important;
+  color: var(--ink);
+}
+
+.guide-text h2 {
+  margin: 3.5rem 0 1.25rem;
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+  line-height: 1.2;
+  scroll-margin-top: 6rem;
+}
+
+.guide-text h3 {
+  margin: 2.5rem 0 1rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.guide-text > *:first-child { margin-top: 0; }
+
+.guide-text a {
+  color: var(--accent-dim);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+.guide-text a:hover { color: var(--accent); }
+
+.prose-list {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.prose-list li {
+  position: relative;
+  padding-left: 1.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+}
+
+/* A rule rather than a bullet glyph: a disc at this size reads as debris, and a
+   short dash in the accent colour says "item" without competing with the text
+   beside it. */
+.prose-list li::before {
+  content: "";
+  position: absolute;
+  top: 0.85em;
+  left: 0;
+  width: 0.75rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.prose-list ol,
+ol.prose-list { counter-reset: item; }
+
+ol.prose-list li::before {
+  content: counter(item) ".";
+  counter-increment: item;
+  top: 0;
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--accent-dim);
+  font-weight: 700;
+}
+
+/* The one aside per section worth stopping for. Tinted rather than boxed in a
+   border, and with a rule down the leading edge, so it reads as a change of
+   voice rather than as a widget. */
+.prose-callout {
+  margin: 2rem 0;
+  padding: 1.5rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--accent-wash);
+}
+
+.prose-callout p:last-child { margin: 0; }
+
+.prose-callout-title {
+  margin: 0 0 0.5rem !important;
+  color: var(--accent-dim);
+  font-size: 0.75rem !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  line-height: 1.4 !important;
+}
+
+/* Scrolls sideways on a phone rather than reflowing — see the note in
+   `prose.tsx`. The focusable wrapper gets a visible ring, because a region you
+   can scroll with the keyboard should look like one. */
+.prose-table {
+  margin: 2rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.prose-table:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.prose-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.prose-table thead th {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.prose-table tbody th,
+.prose-table td {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.55;
+}
+
+/* The row's own label, which is a header cell and should look like the thing it
+   labels rather than like another value. */
+.prose-table tbody th { font-weight: 600; min-width: 8.5rem; }
+
+.prose-table tbody tr:last-child th,
+.prose-table tbody tr:last-child td { border-bottom: none; }
+
+.prose-figure {
+  margin: 2.5rem 0;
+}
+
+.prose-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 28rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.prose-figure figcaption {
+  margin-top: 0.75rem;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+/* The same numbered cards the landing page uses for "how it works", because a
+   sequence of actions reads as a sequence here for the same reason it does
+   there. */
+.prose-steps {
+  margin: 2rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prose-steps li {
+  display: flex;
+  gap: 1.25rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.prose-steps li:last-child { border-bottom: 1px solid var(--line); }
+
+.prose-step-number {
+  flex: none;
+  /* Tabular figures and a width of their own: without both, "01" and "02" are
+     different widths and the four headings beside them start on four slightly
+     different columns. */
+  min-width: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-family: var(--font-heading, var(--font-sans)), system-ui, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.5;
+}
+
+.prose-steps h3 { margin: 0 0 0.35rem; font-size: 1.0625rem; }
+.prose-steps p { margin: 0; color: var(--ink-soft); font-size: 1rem !important; }
+
+/* ── the tail of the article ─────────────────────────────────────────────── */
+
+.guide-questions { margin-top: 4rem; scroll-margin-top: 6rem; }
+.guide-questions h2 { margin-top: 0; }
+
+/* The index's own list, reused: same markup, same `<details>`, so the questions
+   at the foot of a guide behave exactly like the ones on the landing page. The
+   padding reset is because `.faq-list` carries the band's gutter, which inside
+   a column that already has one would indent it twice. */
+.guide-questions .faq-list { margin-top: 1.5rem; padding: 0; max-width: none; }
+.guide-questions .faq-list summary { font-size: 1.0625rem; }
+
+/* A flex column only so the button inside it can stop being full width without
+   also shrinking the paragraph above it to the width of its longest line. */
+.guide-offer {
+  display: flex;
+  flex-direction: column;
+  margin: 4rem 0 0;
+  padding: 2rem;
+  border-radius: var(--radius-lg);
+  background: var(--night);
+  background-image:
+    radial-gradient(70% 70% at 100% 0%, rgb(16 185 129 / 18%), transparent 70%);
+  color: #e7e5e4;
+}
+
+.guide-offer h2 { margin: 0.75rem 0 1rem; color: #fff; font-size: 1.625rem; }
+
+.guide-offer p {
+  margin: 0 0 1.75rem;
+  color: #a8a29e;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+
+
+.guide-more { padding-top: 5rem; border-top: 1px solid var(--line); }
+.guide-more .band-lede a { color: var(--accent-dim); }
+
+/* A guide names two others, and two cards in the index's three-column grid
+   leave a hole on the right. `auto-fit` fills the row with however many there
+   are, so this keeps working if a guide ever names three. */
+@media (min-width: 64rem) {
+  .guide-more .guide-cards {
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  }
+}
+
+/* The landing page's guides band is reached by `/#guides` from the header, so
+   it needs the same clearance under the sticky bar every other section has. */
+.site #guides { scroll-margin-top: 6rem; }

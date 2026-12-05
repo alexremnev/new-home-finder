@@ -75,6 +75,10 @@ SELECT date_trunc('day', received_at)::date AS day,
        count(*)                                          AS messages,
        count(*) FILTER (WHERE status = 'parsed')          AS parsed,
        count(*) FILTER (WHERE status = 'unparseable')     AS unparseable,
+       -- The feed bot's own messages, told apart from a parse failure. One a
+       -- day is the trial notice and is expected; a jump here means the bot
+       -- has started saying something new.
+       count(*) FILTER (WHERE status = 'ignored')         AS ignored,
        count(*) FILTER (WHERE status = 'new')             AS waiting
   FROM source_messages
  WHERE received_at >= now() - make_interval(days => %(days)s)

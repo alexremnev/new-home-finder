@@ -1,28 +1,14 @@
 import { pounds } from "@/lib/money";
+import { PORTALS, portalSentence } from "@/lib/portals";
 
 import type { Offer } from "./form";
 import { TelegramMark, Tick, WhatsAppMark } from "./logos";
 
-/**
- * The portals, in one place.
- *
- * Read by the badge over the headline, the marquee, the step that says what is
- * watched and the structured data the crawler is given. Six strings in six
- * files is six places for the seventh portal to be forgotten.
- */
-export const PORTALS = [
-  "Rightmove",
-  "Zoopla",
-  "OpenRent",
-  "SpareRoom",
-  "OnTheMarket",
-  "PrimeLocation",
-] as const;
-
-/** "a, b and c" — the portals as a sentence rather than as a list. */
-export function portalSentence(join = "and"): string {
-  return `${PORTALS.slice(0, -1).join(", ")} ${join} ${PORTALS[PORTALS.length - 1]}`;
-}
+// Re-exported rather than moved out of sight: the landing page and the guides
+// both read them, and they have lived at this import path since the marquee
+// was written. The list itself is in `lib/portals` so that a data-only module
+// can read it without importing a client component — see the note there.
+export { PORTALS, portalSentence };
 
 // ── how it works ───────────────────────────────────────────────────────────
 

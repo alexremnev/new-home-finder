@@ -1619,6 +1619,23 @@ def mark_parsed(conn: Conn, message_id: int, listing_id: int) -> None:
         (listing_id, message_id),
     )
 
+def mark_ignored(conn: Conn, message_id: int, reason: str) -> None:
+    """File a message that was never a listing, without calling the parser broken.
+
+    Separate from `mark_unparseable` only in the status it writes, and that is
+    the whole point: the Problems panel, the report's unparseable count and
+    the admin's reason breakdown all read `status = 'unparseable'`, so the
+    feed bot's daily "your trial has ended" notice stopped being a standing
+    fault the moment it stopped being filed there. The reason is still kept in
+    `parse_error`, because "ignored, and here is why" is worth reading back.
+    """
+
+    conn.execute(
+        "UPDATE source_messages SET status = 'ignored', parsed_at = now(), "
+        "parse_error = %s WHERE id = %s",
+        (reason[:500], message_id),
+    )
+
 def mark_unparseable(conn: Conn, message_id: int, reason: str) -> None:
 
     conn.execute(

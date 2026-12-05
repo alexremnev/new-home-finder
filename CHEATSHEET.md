@@ -37,6 +37,23 @@ SELECT reader, source_key, last_external_id, updated_at FROM ingest_cursors;
 -- перепрогнать разбор после правки парсера: сообщения никуда не делись
 UPDATE source_messages SET status = 'new', parse_error = NULL WHERE status = 'unparseable';
 
+-- письма самого бота, а не объявления (раз в сутки «пробный период кончился,
+-- заплатите»). Ни полей, ни ссылки на портал — разбирать там нечего, поэтому
+-- статус 'ignored', и в unparseable такое больше не попадает
+SELECT parse_error, count(*) FROM source_messages
+ WHERE status = 'ignored' GROUP BY 1 ORDER BY 2 DESC;
+
+-- разметить задним числом то, что уже лежит в unparseable как письмо бота.
+-- Только за последнюю неделю имеет смысл: `links` у строк старше KEEP_DAYS_BODIES
+-- уже вычищен purge, и отличить письмо от объявления по строке нельзя
+UPDATE source_messages SET status = 'ignored'
+ WHERE status = 'unparseable'
+   AND parse_error = 'no labelled fields; not a listing message'
+   AND NOT EXISTS (SELECT 1 FROM unnest(links) AS u(url)
+                    WHERE u.url ~* 'rightmove\.co\.uk/properties/'
+                                   '|zoopla\.co\.uk/to-rent/details/'
+                                   '|openrent\.co\.uk/property-to-rent/');
+
 -- объявления без типа: что ещё ждёт шага types, а что уже смотрели и не нашли
 SELECT source_key,
        count(*) FILTER (WHERE type_checked_at IS NULL) AS ждут,

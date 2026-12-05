@@ -6,13 +6,20 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 import { TelegramMark, WhatsAppMark } from "./logos";
 
-// The sections the landing page has, in the order it has them. `/#…` rather
-// than `#…` so the links still work from /upgrade and the thanks page, which
-// have no sections of their own.
+// The sections the landing page has, in the order it has them, plus the one
+// entry that is a page of its own. `/#…` rather than `#…` so the links still
+// work from /upgrade, the thanks page and the guides, none of which have
+// sections of their own.
+//
+// Guides is a real path and not an anchor on purpose: the landing page has a
+// band of guide cards at `#guides`, but what somebody clicking "Guides" in a
+// header wants is the index of all of them, not three cards and a pricing
+// table underneath.
 const LINKS = [
   { href: "/#search", text: "Search" },
   { href: "/#how", text: "How it works" },
   { href: "/#pricing", text: "Pricing" },
+  { href: "/guides", text: "Guides" },
   { href: "/#faq", text: "FAQ" },
 ];
 

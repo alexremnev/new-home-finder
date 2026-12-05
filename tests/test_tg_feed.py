@@ -5,6 +5,7 @@ from datetime import date, datetime
 import pytest
 
 from worker.ingest.tg_feed import (
+    NotAListing,
     Unparseable,
     available_from,
     bedrooms_of,
@@ -136,6 +137,44 @@ def test_a_message_with_no_listing_link_is_refused() -> None:
 def test_prose_is_not_read_as_a_listing() -> None:
     with pytest.raises(Unparseable, match="not a listing"):
         parse("Hello! Welcome, send /start to begin.", BUTTONS)
+
+
+# ── the bot talking to us rather than about a flat ───────────────────────────
+
+# Once a day the feed's bot says the trial is over and asks to be paid. It is
+# not a listing and it never will be, so it must not land in the unparseable
+# queue: that queue is the signal that the parser has stopped reading the
+# format, and a daily arrival in it is a fault nobody can ever clear.
+NOTICE = (
+    "⏳ Your free trial has ended.\n"
+    "You are no longer receiving new listings. Upgrade to Premium to continue "
+    "and unlock full access to every new flat 🔎"
+)
+
+NOTICE_BUTTONS = [
+    {"row": 0, "text": "💳 Upgrade to Paid Plan", "url": "https://t.me/thebot?start=pay"},
+]
+
+
+def test_the_bots_payment_notice_is_ignored_rather_than_counted_a_failure() -> None:
+    with pytest.raises(NotAListing):
+        parse(NOTICE, NOTICE_BUTTONS, received_at=SENT)
+
+
+def test_a_notice_with_no_buttons_at_all_is_ignored_too() -> None:
+    for buttons in ([], None, [{"url": None}]):
+        with pytest.raises(NotAListing):
+            parse(NOTICE, buttons, received_at=SENT)
+
+
+def test_a_message_that_lost_its_labels_but_kept_its_link_is_still_a_failure() -> None:
+    # The distinction that makes the rule safe. A renamed label would strip the
+    # fields and leave the portal button where it is, and that has to keep
+    # shouting — otherwise the day the feed changes shape is the day we go
+    # quiet about it.
+    with pytest.raises(Unparseable) as raised:
+        parse("🚀 A listing matching your criteria has just been posted.", BUTTONS)
+    assert not isinstance(raised.value, NotAListing)
 
 @pytest.mark.parametrize("label", ["**Price**: N/A", "**Price**: "])
 def test_a_missing_price_is_refused_rather_than_guessed(label: str) -> None:

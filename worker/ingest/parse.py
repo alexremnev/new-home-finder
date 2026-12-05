@@ -181,6 +181,13 @@ def run_parse(
                     message_id=int(message["external_id"]) if str(message["external_id"]).isdigit()
                     else None,
                 )
+            except tg_feed.NotAListing as reason:
+                # The bot's own messages — once a day it says the trial has
+                # ended and asks to be paid. Counted so the number is visible,
+                # but not as a parse failure: see `tg_feed.NotAListing`.
+                store.mark_ignored(conn, message_id, str(reason))
+                stage.count("ignored")
+                continue
             except tg_feed.Unparseable as reason:
 
                 store.mark_unparseable(conn, message_id, str(reason))

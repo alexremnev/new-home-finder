@@ -89,6 +89,32 @@ class Parsed:
 class Unparseable(Exception):
 
     pass
+
+
+class NotAListing(Unparseable):
+    """A feed message that was never a listing, rather than one we failed to read.
+
+    The bot behind the feed talks to us as well as about flats: once a day it
+    says the trial has ended and asks to be paid. Nothing is wrong with that
+    message and nothing about it will ever parse, so filing it as
+    `unparseable` was the wrong shelf — that queue exists to show the parser
+    has stopped understanding the format, and a daily arrival there is a
+    standing reason in the admin's Problems panel that no change to the parser
+    could clear.
+
+    What separates the two is structural, not a list of words to match: a
+    listing message always carries its portal link on a button, because that
+    link is the point of it. No labelled fields AND no portal link is the bot
+    addressing us. If the labels were ever renamed the link would still be
+    there, so a real format change still lands in `unparseable`.
+
+    A subclass of `Unparseable` deliberately: a caller that catches the parent
+    keeps the old behaviour, and only one that names this class gets the
+    quieter treatment.
+    """
+
+    pass
+
 def fields_in(text: str) -> dict[str, str]:
 
     found: dict[str, str] = {}
@@ -189,10 +215,21 @@ def parse(
 ) -> Parsed:
 
     values = fields_in(text)
+
+    # Read together, because it is the pair that tells a listing we failed to
+    # read from a message that was never one — see `NotAListing`. The order of
+    # the two complaints below is the order they were raised in before.
+    try:
+        portal, external_id, url = listing_link(buttons or [])
+    except Unparseable:
+        if not values:
+            raise NotAListing(
+                "not a listing message; no labelled fields and no listing link"
+            ) from None
+        raise
+
     if not values:
         raise Unparseable("no labelled fields; not a listing message")
-
-    portal, external_id, url = listing_link(buttons or [])
 
     price = money(values.get("price"))
     if price is None:

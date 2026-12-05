@@ -5,6 +5,11 @@ import { query } from "./db";
 import { GIFT_DAYS } from "./gift";
 import { stripeMode } from "./stripe";
 
+// Both used to be defined here. They moved to `chat-links` so that a static
+// page can link to a chat without importing the database pool with it; they
+// are re-exported because every caller already imports them from `plans`.
+export { botChat, whatsappChat } from "./chat-links";
+
 export type Channel = "telegram" | "whatsapp";
 
 export type Plan = {
@@ -351,18 +356,6 @@ export function whatsappLink(token: string): string | null {
   return `https://wa.me/${number}?text=${encodeURIComponent(`Link my alerts: ${token}`)}`;
 }
 
-/**
- * The conversation itself, with nothing typed into it.
- *
- * Where somebody who has just changed a filter is sent: they are already
- * connected, so there is no token to carry and nothing for them to send. A
- * `?text=` here would put "Link my alerts: …" in the box of a person who
- * linked a fortnight ago.
- */
-export function whatsappChat(): string | null {
-  const number = (process.env.WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
-  return number ? `https://wa.me/${number}` : null;
-}
 
 /**
  * The conversation with a command already typed into it, waiting to be sent.
@@ -475,21 +468,6 @@ export function botLink(token: string): string {
   return `https://t.me/${bot}?start=${token}`;
 }
 
-/**
- * The chat itself, for somebody the bot already knows. `whatsappChat`'s
- * opposite number.
- *
- * No `?start=`, because that is a token and this person has none to carry: a
- * `/start` on a connected account re-runs the sign-up, which is not what
- * "open the chat" should mean. Null rather than a throw, unlike `botLink`:
- * this is drawn on a page that has something else to say when there is no bot
- * username, where `botLink` is only ever called on a path that cannot proceed
- * without one.
- */
-export function botChat(): string | null {
-  const bot = process.env.TELEGRAM_BOT_USERNAME;
-  return bot ? `https://t.me/${bot}` : null;
-}
 
 export async function accountForToken(
   token: string,
