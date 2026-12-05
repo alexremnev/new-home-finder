@@ -15,6 +15,16 @@
 --   3. what retention would actually buy, per table, per day.
 --
 -- Nothing here writes, and nothing here needs a superuser.
+--
+-- ── how to run it ────────────────────────────────────────────────────────
+--
+-- One section at a time. The Supabase SQL Editor does not reliably surface a
+-- result per statement when several are pasted together — the first run of
+-- this file returned sections 1, 7 and 8 and silently dropped the rest, which
+-- are the ones that matter. Select a section and run it alone.
+--
+-- Section 2b is the merged "sizes and dead space together" query, and is the
+-- one to run first if only one gets run.
 
 -- ── 1. the total, as Supabase counts it ──────────────────────────────────
 --
@@ -50,6 +60,34 @@ SELECT c.relname                                               AS table_name,
  WHERE n.nspname = 'public' AND c.relkind = 'r'
  ORDER BY pg_total_relation_size(c.oid) DESC
  LIMIT 20;
+
+-- ── 2b. the same thing and the dead space, in one result ─────────────────
+--
+-- Sections 2 and 3 joined, because one run that answers the whole question
+-- beats two that each answer half of it. Read `dead_share` first: that is the
+-- fraction of the table a VACUUM FULL would hand straight back, and on
+-- `job_runs` and `job_stages` it should be high — both take an INSERT when a
+-- run starts and an UPDATE when it finishes, so every row has made at least
+-- two tuples of which one is garbage, and the purge then deletes thirty days
+-- of them in a night.
+
+SELECT c.relname                                             AS table_name,
+       pg_size_pretty(pg_total_relation_size(c.oid))         AS total,
+       pg_size_pretty(pg_relation_size(c.oid))               AS heap,
+       pg_size_pretty(coalesce(pg_total_relation_size(c.reltoastrelid), 0))
+                                                             AS toast,
+       pg_size_pretty(pg_indexes_size(c.oid))                AS indexes,
+       s.n_live_tup,
+       s.n_dead_tup,
+       round(s.n_dead_tup::numeric
+             / nullif(s.n_live_tup + s.n_dead_tup, 0), 3)     AS dead_share,
+       s.last_autovacuum
+  FROM pg_class c
+  JOIN pg_namespace n      ON n.oid = c.relnamespace
+  LEFT JOIN pg_stat_user_tables s ON s.relid = c.oid
+ WHERE n.nspname = 'public' AND c.relkind = 'r'
+ ORDER BY pg_total_relation_size(c.oid) DESC
+ LIMIT 15;
 
 -- ── 3. live rows against dead ones — what VACUUM FULL would return ───────
 --
